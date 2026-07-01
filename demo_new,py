@@ -1,0 +1,70 @@
+import cv2
+import mediapipe as mp
+
+mp_pose = mp.solutions.pose
+mp_draw = mp.solutions.drawing_utils
+
+pose = mp_pose.Pose()
+
+cap = cv2.VideoCapture(0)
+
+while True:
+    success, frame = cap.read()
+
+    if not success:
+        print("Camera not working")
+        break
+
+    frame = cv2.flip(frame, 1)
+
+    rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    result = pose.process(rgb)
+
+    status = "NO PERSON"
+
+    if result.pose_landmarks:
+
+        mp_draw.draw_landmarks(
+            frame,
+            result.pose_landmarks,
+            mp_pose.POSE_CONNECTIONS
+        )
+
+        landmarks = result.pose_landmarks.landmark
+
+        shoulder = landmarks[mp_pose.PoseLandmark.LEFT_SHOULDER].y
+        hip = landmarks[mp_pose.PoseLandmark.LEFT_HIP].y
+
+        if abs(shoulder - hip) < 0.1:
+            status = "FALL DETECTED"
+
+            cv2.putText(
+                frame,
+                "EMERGENCY ALERT!",
+                (50, 100),
+                cv2.FONT_HERSHEY_SIMPLEX,
+                1.2,
+                (0, 0, 255),
+                3
+            )
+
+        else:
+            status = "STANDING"
+
+    cv2.putText(
+        frame,
+        f"Status: {status}",
+        (20, 40),
+        cv2.FONT_HERSHEY_SIMPLEX,
+        0.9,
+        (0, 255, 0),
+        2
+    )
+
+    cv2.imshow("Pose Emergency System", frame)
+
+    if cv2.waitKey(1) & 0xFF == ord('q'):
+        break
+
+cap.release()
+cv2.destroyAllWindows()
